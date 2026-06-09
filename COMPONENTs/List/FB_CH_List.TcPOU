@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.13">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
   <POU Name="FB_CH_List" Id="{af82aebc-49fb-4481-993c-d70fe342fe7b}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_CH_List EXTENDS FB_CH_Object IMPLEMENTS I_CH_LIST, I_CH_List_Dublicate
 VAR
@@ -12,6 +12,7 @@ VAR
 	{attribute 'hide'}
 	nIdxRestore				: UDINT;
 	{attribute 'hide'}
+	//[1..Max]
 	aObjects				: ARRAY [1..BaseParameterlist.MAX_OBJECTS] OF I_CH_Object;
 END_VAR
 VAR CONSTANT
@@ -140,7 +141,7 @@ AddObject := S_OK;]]></ST>
     <Method Name="Clear" Id="{73a02d65-2240-453e-a05b-659da650929d}" FolderPath="List\">
       <Declaration><![CDATA[METHOD PUBLIC Clear : BOOL
 VAR
-	nIdx : UDINT;
+
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -348,15 +349,11 @@ GetNextObject := aObjects[nIdxNextObject];
 
 VAR
 	nIdx : UDINT;
-	nMaxSortNbr : UDINT;
+	nMaxSortNbr : UDINT := GVL_Datatypes.cMinUDint;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[
-
-
-
-//Check array until a match
+        <ST><![CDATA[//Check array until a match
 FOR nIdx := 1 TO THIS^.nObjectCount DO
 	IF THIS^.aObjects[nIdx].SortOrderInList >= nMaxSortNbr THEN
 		GetObjectWithHighestNumber := THIS^.aObjects[nIdx];
@@ -514,7 +511,7 @@ END_VAR
 FOR nIdx := 1 TO THIS^.nObjectCount DO
 	IF THIS^.aObjects[nIdx] = iChObject THEN
 		ObjectInList := TRUE;
-		EXIT;
+		RETURN;
 	END_IF
 END_FOR
 
@@ -548,43 +545,46 @@ END_FOR
     </Method>
     <Method Name="RemoveAllDuplicateObjects" Id="{fc8edc33-4d26-4376-ab23-b949c4c5d07f}" FolderPath="Object\">
       <Declaration><![CDATA[METHOD RemoveAllDuplicateObjects : HRESULT
-VAR_INPUT
-END_VAR
 VAR
-	nIdx : UDINT;
-	fbTempList : FB_CH_List;
-	fbFoundDublicateObjects : FB_CH_List;
+	nIdx, nIdx2 : UDINT;
 END_VAR
+
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[//Check eacht element in array, if allready was added in temp list. if found, delete
+        <ST><![CDATA[//Time complexity of O(n^2)
 FOR nIdx := 1 TO THIS^.nObjectCount DO
-	
-	//check if allready was found
-	IF fbTempList.ObjectInList(THIS^.aObjects[nIdx]) THEN
-		//Found, add to an list to delete in next step
-		fbFoundDublicateObjects.AddObject(THIS^.aObjects[nIdx]);	
-	ELSE
-		//Not found, add to list
-		fbTempList.AddObject(THIS^.aObjects[nIdx]);	
-	END_IF
+    FOR nIdx2 := (nIdx + 1) TO THIS^.nObjectCount DO
+        IF THIS^.aObjects[nIdx] = THIS^.aObjects[nIdx2] THEN
+			//Dublicate found - remove from list		
+			//overwrite memory space
+			THIS^.aObjects[nIdx2] := NULL;	
+			
+			//Reduce counter of existing objects by 1
+			THIS^.nObjectCount := THIS^.nObjectCount - 1;
+			
+			// Fill up the empty slot
+			MEMMOVE(ADR(aObjects[nIdx2]), ADR(aObjects[nIdx2 + 1]), SIZEOF(aObjects[nIdx2]) * (BaseParameterlist.MAX_OBJECTS - nIdx2));
+		
+			// If pos in list is less than ListIterator, then reduce Iterator
+			IF nIdx2 <= THIS^.nIdxNextObject THEN
+				THIS^.nIdxNextObject := THIS^.nIdxNextObject -1;
+			END_IF
+		
+			nIdx2 := nIdx2 -1;
+			
+        END_IF
+    END_FOR
 END_FOR
-
-
-//Delete in this list
-fbFoundDublicateObjects.ResetIterator();
-WHILE fbFoundDublicateObjects.HasNextObject() DO
-	THIS^.RemoveObject(fbFoundDublicateObjects.GetNextObject());
-END_WHILE
 ]]></ST>
       </Implementation>
     </Method>
     <Method Name="RemoveObject" Id="{2fbae86e-dd36-4e65-be68-63238054e89a}" FolderPath="Object\">
-      <Declaration><![CDATA[METHOD PUBLIC RemoveObject : BOOL
+      <Declaration><![CDATA[//Remove the specified object from the site. If this object occurs more than once, only the first object found will be removed
+//Return FALSE if no object of this type was found
+METHOD PUBLIC RemoveObject : BOOL
 VAR_INPUT
 	iChObject	: I_CH_Object;
 END_VAR
-
 VAR
 	nIdx			: UDINT;
 END_VAR]]></Declaration>
@@ -592,33 +592,35 @@ END_VAR]]></Declaration>
         <ST><![CDATA[RemoveObject := FALSE;
 
 IF iChObject = 0 THEN
-	RETURN;
-END_IF
-
-IF NOT THIS^.ObjectInList(iChObject) THEN
+	//Error invalide interface
 	RETURN;
 END_IF
 
 FOR nIdx := 1 TO nObjectCount DO
 	IF aObjects[nIdx] = iChObject THEN
-		aObjects[nIdx] := NULL;	
+		//overwrite memory space
+		THIS^.aObjects[nIdx] := NULL;	
 		
-		nObjectCount := nObjectCount - 1;
+		//Reduce counter of existing objects by 1
+		THIS^.nObjectCount := THIS^.nObjectCount - 1;
 		
 		// Fill up the empty slot
 		MEMMOVE(ADR(aObjects[nIdx]), ADR(aObjects[nIdx + 1]), SIZEOF(aObjects[nIdx]) * (BaseParameterlist.MAX_OBJECTS - nIdx));
 	
 		// If pos in list is less than ListIterator, then reduce Iterator
-		IF nIdx <= nIdxNextObject THEN
-			nIdxNextObject := nIdxNextObject -1;
+		IF nIdx <= THIS^.nIdxNextObject THEN
+			THIS^.nIdxNextObject := THIS^.nIdxNextObject -1;
 		END_IF
 		
-		//Finish
+		//Finish - TRUE >=1 object found and 1 removed
 		RemoveObject := TRUE;
-		EXIT;
+		RETURN;
 			
 	END_IF
-END_FOR]]></ST>
+END_FOR
+
+//Finish - FALSE if no object of this type was found
+RemoveObject := FALSE;]]></ST>
       </Implementation>
     </Method>
     <Method Name="ResetIterator" Id="{cf281138-b754-4d58-b0fb-8bfa602e34ce}" FolderPath="Iterator\">

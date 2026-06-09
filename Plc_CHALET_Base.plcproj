@@ -8,7 +8,7 @@
     <WriteProductVersion>true</WriteProductVersion>
     <GenerateTpy>false</GenerateTpy>
     <Name>Plc_CHALET_Base</Name>
-    <ProgramVersion>3.1.4023.0</ProgramVersion>
+    <ProgramVersion>3.1.4026.24</ProgramVersion>
     <Application>{b3a0ffb4-ea3b-443f-b120-dce843d4e5c8}</Application>
     <TypeSystem>{431342b8-e3a2-4432-97dd-16e5cbf17aae}</TypeSystem>
     <Implicit_Task_Info>{8ea728ba-10c2-4044-b13b-818917507956}</Implicit_Task_Info>
@@ -18,7 +18,7 @@
     <Company>Beckhoff CH</Company>
     <Released>false</Released>
     <Title>CHALET_BaseComponents</Title>
-    <ProjectVersion>3.7.0</ProjectVersion>
+    <ProjectVersion>3.7.2</ProjectVersion>
     <DeploymentEvents>
       <Events xmlns="">
         <Event>
@@ -29,6 +29,16 @@
         </Event>
       </Events>
     </DeploymentEvents>
+    <LibraryCategories>
+      <LibraryCategory xmlns="">
+        <Id>{cbf89c28-b790-4701-8e32-e9e980280c19}</Id>
+        <Version>1.0.0.0</Version>
+        <DefaultName>CHALET</DefaultName>
+      </LibraryCategory>
+    </LibraryCategories>
+    <SelectedLibraryCategories>
+      <Id xmlns="">{cbf89c28-b790-4701-8e32-e9e980280c19}</Id>
+    </SelectedLibraryCategories>
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="COMPONENTs" />
@@ -189,19 +199,15 @@
     </PlaceholderResolution>
   </ItemGroup>
   <ItemGroup>
+    <None Include="ExternalTypes.tmc">
+      <SubType>Content</SubType>
+    </None>
     <Content Include="LICENSE.md">
       <SubType>Content</SubType>
     </Content>
     <None Include="Plc_CHALET_Base.tmc">
       <SubType>Content</SubType>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <PinnedGlobalDataType Include="ST_CHALET_Base_Events" />
-    <PinnedGlobalDataType Include="ST_TcGeneralAdsEventClass" />
-    <PinnedGlobalDataType Include="ST_TcRouterEventClass" />
-    <PinnedGlobalDataType Include="ST_TcRTimeEventClass" />
-    <PinnedGlobalDataType Include="ST_TcSystemEventClass" />
   </ItemGroup>
   <ItemGroup>
     <SubObject Include="I_EtherCatSlaveDiag.State" />
