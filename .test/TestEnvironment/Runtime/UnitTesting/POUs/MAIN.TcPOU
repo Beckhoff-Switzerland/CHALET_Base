@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="MAIN" Id="{e6eef6f2-4030-4814-8511-632d00fbf9e9}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbt_Object : FBT_Object;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Tc3_PlcTestFramework.TestController.TestCtrl();]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
