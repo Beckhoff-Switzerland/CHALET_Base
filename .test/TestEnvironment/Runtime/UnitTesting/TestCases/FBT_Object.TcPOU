@@ -1,28 +1,47 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
   <POU Name="FBT_Object" Id="{0f793505-35d4-4674-a9bd-041b90002c4f}" SpecialFunc="None">
-    <Declaration><![CDATA[{ attribute 'Name':='FunctionBlock_Test_Object' }
+    <Declaration><![CDATA[{ attribute 'Name':='CHALET Object' }
 { attribute 'Timeout':='t#10s' }
-{ attribute 'Owner':='Base' }
+{ attribute 'Owner':='Base Components' }
 FUNCTION_BLOCK FBT_Object EXTENDS FB_TestCaseBase;
 VAR
 	fbObject 		: CHALET_BaseComponents.FB_CH_Object;
 	hResult 		: HRESULT;
+	nId				: OTCID;
+	sInstanceName	: STRING;
+	
 	hExpectedResult : HRESULT;
+	nExpectedId		: OTCID;
+	sUnexpectedName : STRING;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// Test initialization
-hResult := fbObject.Initialize();
-hExpectedResult := S_OK;
-AssertEqual(expected:= hExpectedResult, actual:= hResult, message:= 'Initialization was not successfull');
-
-// Test cyclic update
-hResult := fbObject.Update();
-hExpectedResult := S_OK;
-AssertEqual(expected:= hExpectedResult, actual:= hResult, message:= 'Update was not successfull');
-
-Succeeded();]]></ST>
+      <ST><![CDATA[CASE THIS^.GetCurrentStep() OF
+	0:	// Test initialization
+	hResult := fbObject.Initialize();
+	hExpectedResult := S_OK;
+	AssertEqual(expected:= hExpectedResult, actual:= hResult, message:= 'Initialization was not successfull');
+	THIS^.IncStepIf(TRUE);
+	
+	1: // Test cyclic update
+	hResult := fbObject.Update();
+	hExpectedResult := S_OK;
+	AssertEqual(expected:= hExpectedResult, actual:= hResult, message:= 'Update was not successfull');
+	THIS^.IncStep();
+	
+	2: // Check if IDs are valid
+	nId := fbObject.OID;
+	nExpectedId := 0;
+	AssertEqual(expected:=nExpectedId , actual:=nId , message:= 'Object ID is not 0');
+	sInstanceName := fbObject.LUID;
+	sUnexpectedName := '';
+	AssertNotEqual(expected:=sUnexpectedName , actual:=sInstanceName , message:='Local ID must contain a string value');
+	THIS^.IncStep();
+	
+	3: // Tests executed successfully
+	Succeeded();
+END_CASE]]></ST>
     </Implementation>
     <Method Name="CleanUp" Id="{0bb79a43-0b2e-4909-b5e4-00e584940a22}">
       <Declaration><![CDATA[(*Must be implemented if you want to use fastmode*)
